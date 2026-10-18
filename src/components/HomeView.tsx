@@ -29,17 +29,7 @@ import {
   List
 } from 'lucide-react';
 
-export interface CategoryFolderInfo {
-  id: string;
-  name: string;
-  urduName: string;
-  folderType: string;
-  folderTypeUrdu: string;
-  badge: string;
-  description: string;
-  focusArea: string;
-  imageUrl: string;
-}
+export type { CategoryFolderInfo } from '../types';
 
 export const PREDEFINED_CATEGORY_FOLDERS: Record<string, CategoryFolderInfo> = {
   'All': {
@@ -142,6 +132,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [sortBy, setSortBy] = useState<'featured' | 'price-low' | 'price-high' | 'rating'>('featured');
   const [isCategoryGridExpanded, setIsCategoryGridExpanded] = useState(false);
+  const [searchCategoryFilter, setSearchCategoryFilter] = useState<string>('All');
   const categoryScrollRef = useRef<HTMLDivElement>(null);
 
   const scrollCategories = (direction: 'left' | 'right') => {
@@ -157,35 +148,107 @@ export const HomeView: React.FC<HomeViewProps> = ({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Master 'All' master directory entry
-  const masterAllFolder: CategoryFolderInfo = PREDEFINED_CATEGORY_FOLDERS['All'];
+  // Comprehensive multilingual & transliterated search matching (supports English, Urdu & Roman-Urdu)
+  const matchesSearchTerm = (p: Product, rawQuery: string): boolean => {
+    if (!rawQuery.trim()) return true;
+    const q = rawQuery.trim().toLowerCase();
 
-  // Base list from Firestore / props or fallback to INITIAL_CATEGORIES
-  const baseCategoryList = (propCategories && propCategories.length > 0)
-    ? propCategories
-    : INITIAL_CATEGORIES;
+    const name = (p.name || '').toLowerCase();
+    const urduName = (p.urduName || '').toLowerCase();
+    const category = (p.category || '').toLowerCase();
+    const desc = (p.description || '').toLowerCase();
+    const fullDesc = (p.fullDescription || '').toLowerCase();
+    const dosage = (p.dosage || '').toLowerCase();
+    const ingredients = (p.ingredients || []).map((i) => i.toLowerCase()).join(' ');
 
-  // Ensure 'All' is at the beginning of the categories list
-  const hasAllInList = baseCategoryList.some((c) => c.name.toLowerCase() === 'all');
-  const categoryFolders: CategoryFolderInfo[] = [
-    ...(hasAllInList ? [] : [masterAllFolder]),
-    ...baseCategoryList
-  ];
+    const fullBlob = `${name} ${urduName} ${category} ${desc} ${fullDesc} ${dosage} ${ingredients}`;
 
-  const activeFolder = categoryFolders.find(
-    (c) => c.name.toLowerCase() === selectedCategory.toLowerCase()
-  ) || categoryFolders[0] || masterAllFolder;
+    // Direct match
+    if (fullBlob.includes(q)) return true;
 
-  // Filtering & Sorting
+    // Common Urdu / Roman-Urdu synonyms & transliterations
+    const synonyms: Record<string, string[]> = {
+      'muraba': ['muraba', 'murabba', 'moraba', 'morabba', 'مربہ', 'مربا', 'مربہ جات'],
+      'murabba': ['muraba', 'murabba', 'moraba', 'morabba', 'مربہ', 'مربا', 'مربہ جات'],
+      'مربہ': ['muraba', 'murabba', 'moraba', 'morabba', 'مربہ', 'مربا', 'مربہ جات'],
+      'مربا': ['muraba', 'murabba', 'moraba', 'morabba', 'مربہ', 'مربا', 'مربہ جات'],
+      'safoof': ['safoof', 'safuf', 'churan', 'chooran', 'سفوف', 'پھکی'],
+      'safuf': ['safoof', 'safuf', 'churan', 'chooran', 'سفوف', 'پھکی'],
+      'سفوف': ['safoof', 'safuf', 'churan', 'chooran', 'سفوف', 'پھکی'],
+      'majun': ['majun', 'maajun', 'majoon', 'معجون'],
+      'majoon': ['majun', 'maajun', 'majoon', 'معجون'],
+      'معجون': ['majun', 'maajun', 'majoon', 'معجون'],
+      'roghan': ['roghan', 'rogan', 'oil', 'tail', 'tel', 'روغن', 'تیل'],
+      'rogan': ['roghan', 'rogan', 'oil', 'tail', 'tel', 'روغن', 'تیل'],
+      'oil': ['roghan', 'rogan', 'oil', 'tail', 'tel', 'روغن', 'تیل'],
+      'تیل': ['roghan', 'rogan', 'oil', 'tail', 'tel', 'روغن', 'تیل'],
+      'روغن': ['roghan', 'rogan', 'oil', 'tail', 'tel', 'روغن', 'تیل'],
+      'sharbat': ['sharbat', 'sharbath', 'syrup', 'شربت'],
+      'syrup': ['sharbat', 'sharbath', 'syrup', 'شربت'],
+      'شربت': ['sharbat', 'sharbath', 'syrup', 'شربت'],
+      'arq': ['arq', 'ark', 'distillate', 'عرق'],
+      'عرق': ['arq', 'ark', 'distillate', 'عرق'],
+      'kushta': ['kushta', 'kushtah', 'bhasma', 'کشتہ'],
+      'کشتہ': ['kushta', 'kushtah', 'bhasma', 'کشتہ'],
+      'kalonji': ['kalonji', 'black seed', 'کلونجی'],
+      'کلونجی': ['kalonji', 'black seed', 'کلونجی'],
+      'zafran': ['zafran', 'zafrani', 'saffron', 'زعفران'],
+      'زعفران': ['zafran', 'zafrani', 'saffron', 'زعفران'],
+      'liver': ['liver', 'liverboost', 'jigar', 'جگر'],
+      'جگر': ['liver', 'liverboost', 'jigar', 'جگر'],
+      'hair': ['hair', 'growmax', 'bal', 'بال'],
+      'بال': ['hair', 'growmax', 'bal', 'بال'],
+      'joint': ['joint', 'pain', 'arthritis', 'jod', 'dard', 'جوڑ', 'درد'],
+      'جوڑ': ['joint', 'pain', 'arthritis', 'jod', 'dard', 'جوڑ', 'درد']
+    };
+
+    const words = q.split(/\s+/).filter(Boolean);
+    for (const word of words) {
+      if (synonyms[word]) {
+        if (synonyms[word].some((syn) => fullBlob.includes(syn))) {
+          return true;
+        }
+      }
+    }
+
+    for (const [key, synList] of Object.entries(synonyms)) {
+      if (q.includes(key)) {
+        if (synList.some((syn) => fullBlob.includes(syn))) {
+          return true;
+        }
+      }
+    }
+
+    if (words.length > 1) {
+      return words.every((word) => fullBlob.includes(word));
+    }
+
+    return false;
+  };
+
+  const isSearching = searchQuery.trim().length > 0;
+
+  // Search results across entire catalog
+  const searchMatchedProducts = products.filter((p) => matchesSearchTerm(p, searchQuery));
+
+  // Available categories in matching search results
+  const availableSearchCategories = Array.from(
+    new Set(searchMatchedProducts.map((p) => p.category).filter(Boolean))
+  );
+
+  // Filtered by sub-category tab if user selects a category pill in search mode
+  const displayedSearchResults = searchMatchedProducts
+    .filter((p) => searchCategoryFilter === 'All' || p.category === searchCategoryFilter)
+    .sort((a, b) => {
+      if (sortBy === 'price-low') return a.price - b.price;
+      if (sortBy === 'price-high') return b.price - a.price;
+      if (sortBy === 'rating') return b.rating - a.rating;
+      return (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0);
+    });
+
+  // Default products filtered by category when not searching
   const filteredProducts = products.filter((p) => {
-    const matchesCategory = selectedCategory === 'All' || p.category === selectedCategory;
-    const matchesSearch = !searchQuery || 
-      p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (p.urduName && p.urduName.includes(searchQuery)) ||
-      p.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.category.toLowerCase().includes(searchQuery.toLowerCase());
-    
-    return matchesCategory && matchesSearch;
+    return selectedCategory === 'All' || p.category === selectedCategory;
   }).sort((a, b) => {
     if (sortBy === 'price-low') return a.price - b.price;
     if (sortBy === 'price-high') return b.price - a.price;
@@ -193,8 +256,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
     return (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0);
   });
 
-  // Dedicated Category Screen View (When a specific category is clicked)
-  if (activeCategoryScreen) {
+  // Dedicated Category Screen View (When a specific category is clicked and not actively searching)
+  if (activeCategoryScreen && !searchQuery.trim()) {
     const screenCategoryInfo = categoryFolders.find(c => c.name === activeCategoryScreen) || activeFolder;
     return (
       <CategoryDetailView
@@ -234,8 +297,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search authentic medicine (e.g. Kalonji, LiverBoost, زعفران, Joint pain)..."
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setSearchCategoryFilter('All');
+              }}
+              placeholder="Search authentic medicine (e.g. Muraba, Kalonji, LiverBoost, زعفران)..."
               className="flex-1 w-full bg-transparent text-xs sm:text-sm text-[#2F3428] placeholder-stone-400 font-medium focus:outline-none py-1.5 sm:py-2"
               aria-label="Search herbal products"
             />
@@ -243,7 +309,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
             {/* Clear Button */}
             {searchQuery && (
               <button
-                onClick={() => setSearchQuery('')}
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setSearchCategoryFilter('All');
+                }}
                 className="p-1 sm:p-1.5 rounded-full hover:bg-stone-100 text-stone-400 hover:text-[#2F3428] transition-colors shrink-0"
                 title="Clear search"
                 aria-label="Clear search input"
@@ -253,18 +323,188 @@ export const HomeView: React.FC<HomeViewProps> = ({
             )}
 
             {/* Search Action CTA */}
-            <a
-              href="#products-section"
-              className="px-4 sm:px-6 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl bg-[#525A43] hover:bg-[#3F4633] text-white font-bold text-xs sm:text-sm shadow-md transition-all active:scale-95 flex items-center gap-2 shrink-0"
-            >
-              <span>Explore</span>
-              <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 hidden sm:inline" />
-            </a>
+            {isSearching ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setSearchCategoryFilter('All');
+                }}
+                className="px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs sm:text-sm transition-all active:scale-95 flex items-center gap-1.5 shrink-0 border border-stone-200"
+              >
+                <X className="w-3.5 h-3.5 text-stone-500" />
+                <span>Clear</span>
+              </button>
+            ) : (
+              <a
+                href="#category-folders-section"
+                className="px-4 sm:px-6 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl bg-[#525A43] hover:bg-[#3F4633] text-white font-bold text-xs sm:text-sm shadow-md transition-all active:scale-95 flex items-center gap-2 shrink-0"
+              >
+                <span>Explore</span>
+                <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 hidden sm:inline" />
+              </a>
+            )}
           </div>
         </div>
+      </section>
 
-        {/* Pansaar-Style Quick Category Circles Bar (App-Style Story Avatars) */}
-        <div className="mt-4 bg-white rounded-2xl sm:rounded-3xl p-3 sm:p-4 border border-[#A1A696]/30 shadow-sm relative">
+      {/* Conditionally Show Instant Search Results at the Top OR Standard Homepage */}
+      {isSearching ? (
+        /* Instant Search Results Section - Rendered immediately below Search Bar */
+        <section id="search-results-section" className="space-y-6 pt-1 max-w-7xl mx-auto w-full px-2 sm:px-4">
+          <div className="bg-white p-4 sm:p-5 rounded-2xl sm:rounded-3xl border-2 border-[#525A43]/20 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl bg-[#525A43] text-white flex items-center justify-center shadow-md shrink-0">
+                <Search className="w-5 h-5 sm:w-6 sm:h-6" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#525A43]/10 text-[#525A43]">
+                    Search Catalog • تمام ادویات میں تلاش
+                  </span>
+                  <span className="text-[11px] font-mono font-bold bg-stone-100 text-[#2F3428] px-2 py-0.5 rounded-full">
+                    {displayedSearchResults.length} {displayedSearchResults.length === 1 ? 'دوا' : 'ادویات'}
+                  </span>
+                </div>
+                <h3 className="text-base sm:text-xl font-bold font-serif text-[#2F3428] mt-1 flex flex-wrap items-center gap-1.5">
+                  <span>Showing remedies for</span>
+                  <span className="text-[#525A43] underline decoration-[#A1A696] underline-offset-4">&ldquo;{searchQuery}&rdquo;</span>
+                </h3>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto justify-between md:justify-end">
+              {/* Sort Dropdown */}
+              <div className="flex items-center gap-1.5 text-xs">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-stone-500" />
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as any)}
+                  className="bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs text-[#2F3428] font-bold focus:outline-none focus:ring-1 focus:ring-[#525A43]"
+                  aria-label="Sort search results"
+                >
+                  <option value="featured">Featured / تجویز کردہ</option>
+                  <option value="price-low">Price: Low to High (قیمت: کم سے زیادہ)</option>
+                  <option value="price-high">Price: High to Low (قیمت: زیادہ سے کم)</option>
+                  <option value="rating">Top Rated (اعلیٰ ریٹنگ)</option>
+                </select>
+              </div>
+
+              {/* Clear Search Button */}
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setSearchCategoryFilter('All');
+                }}
+                className="px-3.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-[#2F3428] text-xs font-bold flex items-center gap-1.5 transition-colors border border-stone-300 shrink-0 cursor-pointer shadow-2xs"
+              >
+                <X className="w-3.5 h-3.5 text-stone-500" />
+                <span>Clear & Return to Home</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Optional Category Pills within Search Matches */}
+          {availableSearchCategories.length > 1 && (
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+              <span className="text-[11px] font-bold text-stone-500 uppercase tracking-wider shrink-0">
+                Category:
+              </span>
+              <button
+                onClick={() => setSearchCategoryFilter('All')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
+                  searchCategoryFilter === 'All'
+                    ? 'bg-[#525A43] text-white shadow-sm'
+                    : 'bg-white hover:bg-stone-100 text-stone-700 border border-stone-200'
+                }`}
+              >
+                All ({searchMatchedProducts.length})
+              </button>
+              {availableSearchCategories.map((cat) => {
+                const count = searchMatchedProducts.filter((p) => p.category === cat).length;
+                return (
+                  <button
+                    key={cat}
+                    onClick={() => setSearchCategoryFilter(cat)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
+                      searchCategoryFilter === cat
+                        ? 'bg-[#525A43] text-white shadow-sm'
+                        : 'bg-white hover:bg-stone-100 text-stone-700 border border-stone-200'
+                    }`}
+                  >
+                    {cat} ({count})
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Search Result Products Grid or Empty Message */}
+          {displayedSearchResults.length === 0 ? (
+            <div className="bg-white rounded-3xl p-8 sm:p-12 text-center border border-stone-200 space-y-4 shadow-sm">
+              <div className="w-16 h-16 mx-auto rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-200">
+                <Leaf className="w-8 h-8" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-lg font-bold text-[#2F3428] font-serif">
+                  No remedies matching &ldquo;{searchQuery}&rdquo;
+                </h3>
+                <p className="text-xs sm:text-sm text-stone-500 max-w-md mx-auto font-serif">
+                  ہمیں اس تلاش سے مطابقت رکھنے والی دوا نہیں ملی۔ ہجے درست کر کے دوبارہ کوشش کریں یا نیچے تجویز کردہ اشیاء آزمائیں۔
+                </p>
+              </div>
+
+              {/* Popular quick searches */}
+              <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
+                <span className="text-xs font-bold text-stone-500">Popular:</span>
+                {['Muraba', 'Kalonji', 'LiverBoost', 'SlimAura', 'Zafrani', 'Tilla-e-Azam'].map((term) => (
+                  <button
+                    key={term}
+                    onClick={() => {
+                      setSearchQuery(term);
+                      setSearchCategoryFilter('All');
+                    }}
+                    className="px-3 py-1 rounded-lg bg-stone-100 hover:bg-[#525A43] text-stone-700 hover:text-white text-xs font-semibold transition-colors"
+                  >
+                    {term}
+                  </button>
+                ))}
+              </div>
+
+              <div className="pt-2">
+                <button
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSearchCategoryFilter('All');
+                  }}
+                  className="px-5 py-2.5 rounded-xl bg-[#525A43] hover:bg-[#3F4633] text-white text-xs font-bold shadow-md transition-all cursor-pointer"
+                >
+                  Clear Search &amp; View All Categories
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="products-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              {displayedSearchResults.map((product) => (
+                <div key={product.id} className="product-grid-item">
+                  <ProductCard
+                    product={product}
+                    onAddToCart={onAddToCart}
+                    onQuickView={onQuickView}
+                    isInCart={cartProductIds.includes(product.id)}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      ) : (
+        /* Standard Homepage Sections (Hidden while searching so results are instant & clean) */
+        <>
+          {/* Pansaar-Style Quick Category Circles Bar (App-Style Story Avatars) */}
+          <section className="max-w-4xl mx-auto w-full px-2 sm:px-4">
+            <div className="bg-white rounded-2xl sm:rounded-3xl p-3 sm:p-4 border border-[#A1A696]/30 shadow-sm relative">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-2 px-1">
             <div className="flex items-center gap-2">
               <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#525A43] font-serif flex items-center gap-1.5">
@@ -639,95 +879,35 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
       </section>
 
-      {/* Search Results Section (Only visible when user actively searches on Home) */}
-      {searchQuery ? (
-        <section id="search-results-section" className="space-y-6 pt-2">
-          <div className="bg-white p-4 sm:p-5 rounded-2xl sm:rounded-3xl border-2 border-[#525A43]/30 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-[#525A43] text-white flex items-center justify-center shadow-sm shrink-0">
-                <Search className="w-5 h-5 sm:w-6 sm:h-6" />
-              </div>
-              <div>
-                <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#525A43]/10 text-[#525A43]">
-                  Search Results
-                </span>
-                <h3 className="text-base sm:text-lg font-bold font-serif text-[#2F3428] mt-1">
-                  Found {filteredProducts.length} {filteredProducts.length === 1 ? 'remedy' : 'remedies'} for &ldquo;{searchQuery}&rdquo;
-                </h3>
-              </div>
-            </div>
-
-            <button
-              onClick={() => setSearchQuery('')}
-              className="px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-[#2F3428] text-xs font-bold flex items-center gap-1.5 transition-colors border border-stone-300 shrink-0 cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5 text-stone-500" />
-              <span>Clear Search</span>
-            </button>
-          </div>
-
-          {filteredProducts.length === 0 ? (
-            <div className="bg-white rounded-2xl p-12 text-center border border-stone-200 space-y-3">
-              <div className="w-16 h-16 mx-auto rounded-full bg-stone-100 flex items-center justify-center text-stone-400">
-                <Leaf className="w-8 h-8" />
-              </div>
-              <h3 className="text-base font-bold text-[#2F3428]">
-                No remedies matching &ldquo;{searchQuery}&rdquo;
-              </h3>
-              <p className="text-xs text-stone-500 max-w-xs mx-auto">
-                Try checking for typos or tap any category folder above to explore our remedies.
-              </p>
-              <button
-                onClick={() => setSearchQuery('')}
-                className="mt-2 px-4 py-2 rounded-xl bg-[#525A43] text-white text-xs font-bold shadow-sm"
-              >
-                Clear Search &amp; View Folders
-              </button>
-            </div>
-          ) : (
-            <div className="products-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {filteredProducts.map((product) => (
-                <div key={product.id} className="product-grid-item">
-                  <ProductCard
-                    product={product}
-                    onAddToCart={onAddToCart}
-                    onQuickView={onQuickView}
-                    isInCart={cartProductIds.includes(product.id)}
-                  />
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-      ) : (
-        /* When not searching, SINGLE ITEMS ARE HIDDEN FROM HOME SCREEN. Only category folders are shown! */
-        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#A1A696]/30 shadow-sm text-center space-y-3">
-          <div className="w-12 h-12 mx-auto rounded-2xl bg-[#525A43]/10 text-[#525A43] flex items-center justify-center">
-            <Layers className="w-6 h-6" />
-          </div>
-          <div>
-            <h3 className="text-lg sm:text-xl font-bold font-serif text-[#2F3428]">
-              Select Any Category Folder to View All Remedies
-            </h3>
-            <p className="text-xs sm:text-sm text-stone-600 max-w-lg mx-auto mt-1">
-              Tap any category folder above to open its dedicated screen, view all formulation types (oils, syrups, majuns, powders), and explore complete remedies within that category.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
-            {categoryFolders.map((folder) => (
-              <button
-                key={folder.name}
-                onClick={() => handleOpenCategory(folder.name)}
-                className="px-3.5 py-2 rounded-xl bg-stone-50 hover:bg-[#525A43] text-stone-700 hover:text-white text-xs font-bold transition-all cursor-pointer border border-stone-200 flex items-center gap-1.5 shadow-2xs"
-              >
-                <FolderOpen className="w-3.5 h-3.5" />
-                <span>{folder.name === 'All' ? 'View Master Catalog' : folder.name}</span>
-                <ArrowRight className="w-3 h-3" />
-              </button>
-            ))}
-          </div>
+      {/* Category Folders Guide Card (shown when browsing categories) */}
+      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#A1A696]/30 shadow-sm text-center space-y-3">
+        <div className="w-12 h-12 mx-auto rounded-2xl bg-[#525A43]/10 text-[#525A43] flex items-center justify-center">
+          <Layers className="w-6 h-6" />
         </div>
-      )}
+        <div>
+          <h3 className="text-lg sm:text-xl font-bold font-serif text-[#2F3428]">
+            Select Any Category Folder to View All Remedies
+          </h3>
+          <p className="text-xs sm:text-sm text-stone-600 max-w-lg mx-auto mt-1">
+            Tap any category folder above to open its dedicated screen, view all formulation types (oils, syrups, majuns, powders), and explore complete remedies within that category.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+          {categoryFolders.map((folder) => (
+            <button
+              key={folder.name}
+              onClick={() => handleOpenCategory(folder.name)}
+              className="px-3.5 py-2 rounded-xl bg-stone-50 hover:bg-[#525A43] text-stone-700 hover:text-white text-xs font-bold transition-all cursor-pointer border border-stone-200 flex items-center gap-1.5 shadow-2xs"
+            >
+              <FolderOpen className="w-3.5 h-3.5" />
+              <span>{folder.name === 'All' ? 'View Master Catalog' : folder.name}</span>
+              <ArrowRight className="w-3 h-3" />
+            </button>
+          ))}
+        </div>
+      </div>
+    </>
+  )}
 
       {/* Lead Physician Banner: Dr. Hakeem Hafiz Mohsin Ali */}
       <section className="bg-[#525A43] rounded-2xl sm:rounded-3xl p-5 sm:p-6 md:p-8 text-white border border-[#A1A696]/40 shadow-xl relative overflow-hidden">

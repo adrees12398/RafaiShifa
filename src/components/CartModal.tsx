@@ -17,6 +17,7 @@ import {
   ArrowRight,
   RefreshCw 
 } from 'lucide-react';
+import { getProductImageSrc } from '../lib/productImages';
 
 interface CartModalProps {
   isOpen: boolean;
@@ -178,9 +179,12 @@ export const CartModal: React.FC<CartModalProps> = ({
                       className="bg-white p-3 sm:p-3.5 rounded-xl sm:rounded-2xl border border-stone-200/80 shadow-sm flex items-center gap-2 sm:gap-3"
                     >
                       <img 
-                        src={item.product.imageUrl} 
+                        src={getProductImageSrc(item.product.imageUrl)} 
                         alt={item.product.name}
                         className="w-14 h-14 sm:w-16 sm:h-16 rounded-lg sm:rounded-xl object-cover bg-stone-100 shrink-0"
+                        onError={(e) => {
+                          e.currentTarget.src = '/products/LiverBoost.jpeg';
+                        }}
                       />
                       
                       <div className="flex-1 min-w-0">
