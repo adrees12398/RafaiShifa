@@ -35,9 +35,9 @@ export const db = getFirestore(app);
 // Local persistence storage keys for instant local fallback & seamless sync
 const LOCAL_ORDERS_KEY = 'rafaishifa_orders_v1';
 const LOCAL_MESSAGES_KEY = 'rafaishifa_messages_v1';
-// v2 forces browsers with the old (stale) cached catalog to reload fresh data
-const LOCAL_PRODUCTS_KEY = 'rafaishifa_products_v2';
-const LEGACY_PRODUCTS_KEY = 'rafaishifa_products_v1';
+// v3 forces browsers with the old (stale) cached catalog to reload fresh remedies including Muraba items
+const LOCAL_PRODUCTS_KEY = 'rafaishifa_products_v3';
+const LEGACY_PRODUCTS_KEY = 'rafaishifa_products_v2';
 const LOCAL_CATEGORIES_KEY = 'rafaishifa_categories_v1';
 const CATEGORIES_CATALOG_DOC = 'categories/catalog';
 
@@ -318,7 +318,16 @@ export function getStoredProducts(): Product[] {
       localStorage.getItem(LOCAL_PRODUCTS_KEY) ||
       localStorage.getItem(LEGACY_PRODUCTS_KEY);
     if (cached) {
-      return repairProductImages(JSON.parse(cached) as Product[]);
+      const parsed = repairProductImages(JSON.parse(cached) as Product[]);
+      // Ensure any newly added initial products (such as Muraba remedies) are always included
+      const existingIds = new Set(parsed.map((p) => p.id));
+      const missingInitial = INITIAL_PRODUCTS.filter((p) => !existingIds.has(p.id));
+      if (missingInitial.length > 0) {
+        const merged = [...parsed, ...missingInitial];
+        localStorage.setItem(LOCAL_PRODUCTS_KEY, JSON.stringify(merged));
+        return merged;
+      }
+      return parsed;
     }
   } catch {}
   return INITIAL_PRODUCTS;
@@ -470,8 +479,17 @@ export function subscribeProducts(onUpdate: (products: Product[]) => void): () =
         lastUpdateTimestamp = updateTime;
         
         if (items) {
-          const repaired = repairProductImages(items);
+          // Guarantee that all INITIAL_PRODUCTS (like new Muraba items) are always preserved
+          const existingIds = new Set(items.map((p) => p.id));
+          const missingInitial = INITIAL_PRODUCTS.filter((p) => !existingIds.has(p.id));
+          const combinedItems = missingInitial.length > 0 ? [...items, ...missingInitial] : items;
+          const repaired = repairProductImages(combinedItems);
           
+          if (missingInitial.length > 0) {
+            // Sync new initial items into Firestore catalog so all devices get them
+            syncProductsToDb(repaired).catch((err) => console.warn('Auto-sync of new items to cloud:', err));
+          }
+
           // Only update if products actually changed
           const currentLocal = getStoredProducts();
           const isDifferent = JSON.stringify(repaired) !== JSON.stringify(currentLocal);
@@ -481,7 +499,7 @@ export function subscribeProducts(onUpdate: (products: Product[]) => void): () =
             // (it would write back to Firestore and cause an echo write loop)
             cacheProductsLocally(repaired);
             onUpdate(repaired);
-            console.log('✅ Products updated from Firestore:', repaired.length);
+            console.log('✅ Products updated from Firestore with initial remedies:', repaired.length);
           } else {
             console.log('⚠️ Products unchanged, skipping state update');
           }
