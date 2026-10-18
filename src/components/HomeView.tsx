@@ -148,6 +148,25 @@ export const HomeView: React.FC<HomeViewProps> = ({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // Master 'All' master directory entry
+  const masterAllFolder: CategoryFolderInfo = PREDEFINED_CATEGORY_FOLDERS['All'];
+
+  // Base list from Firestore / props or fallback to INITIAL_CATEGORIES
+  const baseCategoryList = (propCategories && propCategories.length > 0)
+    ? propCategories
+    : INITIAL_CATEGORIES;
+
+  // Ensure 'All' is at the beginning of the categories list
+  const hasAllInList = baseCategoryList.some((c) => c.name.toLowerCase() === 'all');
+  const categoryFolders: CategoryFolderInfo[] = [
+    ...(hasAllInList ? [] : [masterAllFolder]),
+    ...baseCategoryList
+  ];
+
+  const activeFolder = categoryFolders.find(
+    (c) => c.name.toLowerCase() === selectedCategory.toLowerCase()
+  ) || categoryFolders[0] || masterAllFolder;
+
   // Comprehensive multilingual & transliterated search matching (supports English, Urdu & Roman-Urdu)
   const matchesSearchTerm = (p: Product, rawQuery: string): boolean => {
     if (!rawQuery.trim()) return true;
