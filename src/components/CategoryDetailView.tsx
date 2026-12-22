@@ -269,7 +269,7 @@ interface CategoryDetailViewProps {
   allCategories: CategoryFolderInfo[];
   products: Product[];
   onAddToCart: (p: Product) => void;
-  onQuickView: (p: Product) => void;
+  onQuickView?: (p: Product) => void;
   cartProductIds: string[];
   onBack: () => void;
   onSelectCategory: (catName: string) => void;

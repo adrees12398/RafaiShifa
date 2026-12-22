@@ -448,15 +448,26 @@ export async function syncProductsToDb(products: Product[]): Promise<void> {
 }
 
 // Real-time listener for the cloud products catalog. Falls back to local cache.
-export function subscribeProducts(onUpdate: (products: Product[]) => void): () => void {
+export function subscribeProducts(
+  onUpdate: (products: Product[]) => void,
+  onInitialSync?: () => void
+): () => void {
   let unsubscribe = () => {};
   let lastUpdateTimestamp = 0;
+  let initialNotified = false;
+  const markInitialDone = () => {
+    if (!initialNotified) {
+      initialNotified = true;
+      onInitialSync?.();
+    }
+  };
   
   try {
     const catalogRef = doc(db, PRODUCTS_CATALOG_DOC);
     unsubscribe = onSnapshot(
       catalogRef,
       (snapshot) => {
+        markInitialDone();
         // A local save is in flight (or recently failed): cloud data is older
         // than what the admin just saved - do not revert the UI to it.
         if (localOverrideUntilSync) {
@@ -511,11 +522,13 @@ export function subscribeProducts(onUpdate: (products: Product[]) => void): () =
       },
       (error) => {
         console.error('❌ Products Firestore snapshot error:', error);
+        markInitialDone();
         onUpdate(getStoredProducts());
       }
     );
   } catch (e) {
     console.error('❌ Products Firestore connection error:', e);
+    markInitialDone();
     onUpdate(getStoredProducts());
   }
   return unsubscribe;

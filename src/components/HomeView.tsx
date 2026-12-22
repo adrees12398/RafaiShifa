@@ -104,7 +104,7 @@ interface HomeViewProps {
   products: Product[];
   categories?: CategoryFolderInfo[];
   onAddToCart: (p: Product) => void;
-  onQuickView: (p: Product) => void;
+  onQuickView?: (p: Product) => void;
   cartProductIds: string[];
   setActiveTab: (tab: NavTab) => void;
   searchQuery: string;

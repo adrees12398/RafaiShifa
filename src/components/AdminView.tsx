@@ -10,6 +10,8 @@ import {
   getStoredCategories
 } from '../lib/firebase';
 import { uploadProductImage } from '../lib/cloudinary';
+import { getProductImageSrc } from '../lib/productImages';
+import { getProductUrl, getFullProductUrl, slugify } from '../lib/routes';
 import { INITIAL_CATEGORIES } from '../data/initialData';
 
 // Convert a base64 data URL (old localStorage format) into a File for upload.
@@ -46,7 +48,9 @@ import {
   Layers,
   Sparkles,
   Check,
-  ChevronDown
+  ChevronDown,
+  ExternalLink,
+  Copy
 } from 'lucide-react';
 
 interface AdminViewProps {
@@ -76,6 +80,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
   // Orders State
   const [orders, setOrders] = useState<Order[]>([]);
+  const [copiedProductId, setCopiedProductId] = useState<string | null>(null);
   const [loadingOrders, setLoadingOrders] = useState(true);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>('All');
@@ -358,8 +363,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
     }
 
     // ADD: create new product
+    const newId = 'prod-' + Date.now();
     const newProd: Product = {
-      id: 'prod-' + Date.now(),
+      id: newId,
+      slug: slugify(newProdName.trim()) || newId,
       name: newProdName.trim(),
       urduName: newProdUrdu.trim() || 'یونانی دوا',
       price: Number(newProdPrice),
@@ -1118,33 +1125,68 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {products.map((p) => {
-              // Get image from localStorage if it's a local path
-              const getImageSrc = (imageUrl: string) => {
-                if (imageUrl.startsWith('/products/')) {
-                  try {
-                    const productImages = JSON.parse(localStorage.getItem('product_images') || '{}');
-                    return productImages[imageUrl] || imageUrl;
-                  } catch {
-                    return imageUrl;
-                  }
-                }
-                return imageUrl;
-              };
+              const productUrl = getProductUrl(p);
+              const fullProductUrl = getFullProductUrl(p);
 
               return (
-                <div key={p.id} className="bg-stone-50 p-4 rounded-2xl border border-stone-200 flex items-center gap-3 relative group">
-                  <img 
-                    src={getImageSrc(p.imageUrl)} 
-                    alt={p.name} 
-                    className="w-16 h-16 rounded-xl object-cover bg-white shrink-0"
-                    onError={(e) => {
-                      e.currentTarget.src = '/products/LiverBoost.jpeg';
-                    }}
-                  />
-                  <div className="flex-1 min-w-0">
-                    <h4 className="font-bold text-[#2F3428] text-xs truncate">{p.name}</h4>
-                    <p className="text-[11px] text-[#525A43] font-serif">{p.urduName}</p>
-                    <div className="text-xs font-black text-[#525A43] mt-1">Rs. {p.price}</div>
+                <div key={p.id} className="bg-stone-50 p-4 rounded-2xl border border-stone-200 flex flex-col justify-between gap-3 relative group">
+                  <div className="flex items-center gap-3">
+                    <img 
+                      src={getProductImageSrc(p.imageUrl)} 
+                      alt={p.name} 
+                      className="w-16 h-16 rounded-xl object-cover bg-white shrink-0"
+                      onError={(e) => {
+                        e.currentTarget.src = '/products/LiverBoost.jpeg';
+                      }}
+                    />
+                    <div className="flex-1 min-w-0 pr-12">
+                      <h4 className="font-bold text-[#2F3428] text-xs truncate">{p.name}</h4>
+                      <p className="text-[11px] text-[#525A43] font-serif truncate">{p.urduName}</p>
+                      <div className="text-xs font-black text-[#525A43] mt-1">Rs. {p.price}</div>
+                    </div>
+                  </div>
+
+                  {/* Single Product URL Bar */}
+                  <div className="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-xl border border-stone-200/80 text-[10px]">
+                    <span className="font-mono text-stone-500 truncate" title={fullProductUrl}>
+                      {productUrl}
+                    </span>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            await navigator.clipboard.writeText(fullProductUrl);
+                            setCopiedProductId(p.id);
+                            setTimeout(() => setCopiedProductId(null), 2000);
+                          } catch {}
+                        }}
+                        className="px-2 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-[#2F3428] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                        title="Copy product URL"
+                      >
+                        {copiedProductId === p.id ? (
+                          <>
+                            <Check className="w-3 h-3 text-emerald-600" />
+                            <span className="text-emerald-700">Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3 h-3" />
+                            <span>Copy</span>
+                          </>
+                        )}
+                      </button>
+                      <a
+                        href={productUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-2 py-1 rounded-lg bg-[#525A43] hover:bg-[#3F4633] text-white font-bold inline-flex items-center gap-1 transition-colors"
+                        title="Open single product page in new tab"
+                      >
+                        <ExternalLink className="w-3 h-3" />
+                        <span>Open</span>
+                      </a>
+                    </div>
                   </div>
                   
                   {/* Edit & Delete Buttons */}

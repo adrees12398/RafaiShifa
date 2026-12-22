@@ -14,6 +14,7 @@ export interface CategoryFolderInfo {
 
 export interface Product {
   id: string;
+  slug?: string;
   name: string;
   urduName?: string;
   price: number;
