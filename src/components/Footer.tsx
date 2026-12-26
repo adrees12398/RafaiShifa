@@ -1,5 +1,6 @@
 import React from 'react';
 import { NavTab } from '../types';
+import { getTabPath } from '../lib/routes';
 import { 
   Phone, 
   Mail, 
@@ -109,24 +110,47 @@ export const Footer: React.FC<FooterProps> = ({ setActiveTab }) => {
             </h3>
             <ul className="space-y-2 sm:space-y-2.5 text-[11px] sm:text-xs text-stone-200">
               <li>
-                <button onClick={() => setActiveTab('home')} className="hover:text-[#A1A696] transition-colors">
+                <a
+                  href={getTabPath('home')}
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                    e.preventDefault();
+                    setActiveTab('home');
+                  }}
+                  className="hover:text-[#A1A696] transition-colors"
+                >
                   Home & Product Catalog
-                </button>
+                </a>
               </li>
               <li>
-                <button onClick={() => setActiveTab('blog')} className="hover:text-[#A1A696] transition-colors">
+                <a
+                  href={getTabPath('blog')}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-[#A1A696] transition-colors"
+                >
                   Tib Blog & Natural Remedies
-                </button>
+                </a>
               </li>
               <li>
-                <button onClick={() => setActiveTab('help')} className="hover:text-[#A1A696] transition-colors">
+                <a
+                  href={getTabPath('help')}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-[#A1A696] transition-colors"
+                >
                   Help & Frequently Asked Questions
-                </button>
+                </a>
               </li>
               <li>
-                <button onClick={() => setActiveTab('team')} className="hover:text-[#A1A696] transition-colors">
+                <a
+                  href={getTabPath('team')}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-[#A1A696] transition-colors"
+                >
                   Our Expert Hakeems & Medical Panel
-                </button>
+                </a>
               </li>
             </ul>
           </div>

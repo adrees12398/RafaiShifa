@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { NavTab } from '../types';
+import { getTabPath } from '../lib/routes';
 import { 
   ShoppingBag, 
   Menu, 
@@ -127,21 +128,42 @@ export const Navbar: React.FC<NavbarProps> = ({
           <nav className="hidden md:flex items-center gap-1 lg:gap-2">
             {navItems.map((item) => {
               const isActive = activeTab === item.id;
+              const className = `px-3 py-2 rounded-lg text-sm font-semibold transition-all relative ${
+                isActive 
+                  ? 'bg-[#A1A696] text-[#2F3428] shadow-md' 
+                  : 'bg-[#3F4633] text-white hover:bg-[#A1A696] hover:text-[#2F3428] border border-[#A1A696]/20'
+              }`;
+
+              if (item.id === 'home') {
+                return (
+                  <a
+                    key={item.id}
+                    href={getTabPath(item.id)}
+                    onClick={(e) => {
+                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                      e.preventDefault();
+                      handleNavClick('home');
+                    }}
+                    className={className}
+                  >
+                    <span>{item.label}</span>
+                  </a>
+                );
+              }
+
               return (
-                <button
+                <a
                   key={item.id}
-                  onClick={() => handleNavClick(item.id)}
-                  className={`px-3 py-2 rounded-lg text-sm font-semibold transition-all relative ${
-                    isActive 
-                      ? 'bg-[#A1A696] text-[#2F3428] shadow-md' 
-                      : 'bg-[#3F4633] text-white hover:bg-[#A1A696] hover:text-[#2F3428] border border-[#A1A696]/20'
-                  }`}
+                  href={getTabPath(item.id)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={className}
                 >
                   <span>{item.label}</span>
                   {item.id === 'admin' && isAdminLoggedIn && (
                     <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#A1A696] ring-2 ring-[#525A43]"></span>
                   )}
-                </button>
+                </a>
               );
             })}
           </nav>
@@ -151,14 +173,16 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             {/* Admin Key Button - ONLY visible when admin is logged in */}
             {isAdminLoggedIn && activeTab !== 'admin' && (
-              <button
-                onClick={() => setActiveTab('admin')}
+              <a
+                href={getTabPath('admin')}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="p-2 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors bg-[#3F4633] text-[#A1A696] border border-[#A1A696]/40 hover:bg-[#2F3428]"
-                title="Go to Admin Dashboard"
+                title="Open Admin Dashboard in new tab"
               >
                 <UserCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 <span className="hidden xl:inline">Admin Active</span>
-              </button>
+              </a>
             )}
 
             {/* Cart Button */}
@@ -191,19 +215,42 @@ export const Navbar: React.FC<NavbarProps> = ({
         <div className="md:hidden bg-[#3F4633] border-t border-[#525A43] px-4 pt-3 pb-5 space-y-2 animate-in slide-in-from-top duration-200">
           {navItems.map((item) => {
             const isActive = activeTab === item.id;
+            const className = `w-full flex items-center justify-between px-4 py-3 rounded-lg text-base font-medium transition-colors ${
+              isActive 
+                ? 'bg-[#A1A696] text-[#2F3428] font-bold' 
+                : 'text-white hover:bg-[#525A43] hover:text-[#A1A696]'
+            }`;
+
+            if (item.id === 'home') {
+              return (
+                <a
+                  key={item.id}
+                  href={getTabPath(item.id)}
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                    e.preventDefault();
+                    handleNavClick('home');
+                  }}
+                  className={className}
+                >
+                  <span>{item.label}</span>
+                  <span className="text-xs opacity-80 font-serif">{item.urdu}</span>
+                </a>
+              );
+            }
+
             return (
-              <button
+              <a
                 key={item.id}
-                onClick={() => handleNavClick(item.id)}
-                className={`w-full flex items-center justify-between px-4 py-3 rounded-lg text-base font-medium transition-colors ${
-                  isActive 
-                    ? 'bg-[#A1A696] text-[#2F3428] font-bold' 
-                    : 'text-white hover:bg-[#525A43] hover:text-[#A1A696]'
-                }`}
+                href={getTabPath(item.id)}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setMobileMenuOpen(false)}
+                className={className}
               >
                 <span>{item.label}</span>
                 <span className="text-xs opacity-80 font-serif">{item.urdu}</span>
-              </button>
+              </a>
             );
           })}
         </div>

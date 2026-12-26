@@ -125,10 +125,11 @@ export function parseRoute(loc: Location = window.location): AppRoute {
   // Clean tab paths & legacy ?tab= query params
   const params = new URLSearchParams(loc.search);
   const tabParam = params.get('tab')?.toLowerCase();
+  const trimmedPath = lowerPath.replace(/\/+$/, '') || '/';
 
-  if (lowerPath === '/blog' || tabParam === 'blog') return { kind: 'tab', tab: 'blog' };
-  if (lowerPath === '/help' || tabParam === 'help') return { kind: 'tab', tab: 'help' };
-  if (lowerPath === '/team' || tabParam === 'team') return { kind: 'tab', tab: 'team' };
+  if (trimmedPath === '/blog' || tabParam === 'blog') return { kind: 'tab', tab: 'blog' };
+  if (trimmedPath === '/help' || tabParam === 'help') return { kind: 'tab', tab: 'help' };
+  if (trimmedPath === '/team' || tabParam === 'team') return { kind: 'tab', tab: 'team' };
 
   return { kind: 'tab', tab: 'home' };
 }

@@ -4,6 +4,7 @@ import { INITIAL_CATEGORIES } from '../data/initialData';
 import { ProductCard } from './ProductCard';
 import { CategoryDetailView } from './CategoryDetailView';
 import { getProductImageSrc } from '../lib/productImages';
+import { getTabPath } from '../lib/routes';
 import { 
   Sparkles, 
   ShieldCheck, 
@@ -953,13 +954,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
               DHMS, DUMS, Fazil-e-Tibb. Specializing in Liver & Digestive Disorders, Chronic Diseases, Men & Women&apos;s Health, and Unani & Homeopathic Medicine. Combining traditional wisdom with modern evidence-based healthcare.
             </p>
           </div>
-          <button
-            onClick={() => setActiveTab('team')}
+          <a
+            href={getTabPath('team')}
+            target="_blank"
+            rel="noopener noreferrer"
             className="w-full lg:w-auto px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-[#A1A696] hover:bg-white text-[#2F3428] font-extrabold text-[10px] sm:text-xs shrink-0 flex items-center justify-center gap-2 shadow-md transition-all whitespace-nowrap"
           >
             <span>Read Full Credentials & Bio</span>
             <ArrowRight className="w-3 h-3 sm:w-4 sm:h-4" />
-          </button>
+          </a>
         </div>
       </section>
 
