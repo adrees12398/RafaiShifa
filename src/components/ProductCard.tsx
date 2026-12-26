@@ -1,8 +1,8 @@
 import React from 'react';
 import { Product } from '../types';
-import { Star, ShoppingBag, ExternalLink, Check } from 'lucide-react';
+import { Star, ShoppingBag, Eye, Check } from 'lucide-react';
 import { getProductImageSrc } from '../lib/productImages';
-import { getProductUrl } from '../lib/routes';
+import { getProductUrl, pushPath } from '../lib/routes';
 
 interface ProductCardProps {
   product: Product;
@@ -19,6 +19,14 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
   const imageSrc = getProductImageSrc(product.imageUrl);
   const productUrl = getProductUrl(product);
 
+  const handleOpenProduct = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    pushPath(productUrl);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
     <div className="group bg-white rounded-2xl overflow-hidden border border-[#A1A696]/30 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col h-full relative">
       
@@ -34,13 +42,12 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
         )}
       </div>
 
-      {/* Image Section - Opens Single Product Page in a New Tab */}
+      {/* Image Section - Updates URL & Opens Single Product View in Same Tab */}
       <a
         href={productUrl}
-        target="_blank"
-        rel="noopener noreferrer"
+        onClick={handleOpenProduct}
         className="relative aspect-4/3 bg-stone-100 overflow-hidden cursor-pointer block"
-        aria-label={`Open ${product.name} in a new tab`}
+        aria-label={`View ${product.name}`}
       >
         <img 
           src={imageSrc} 
@@ -54,7 +61,7 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
         />
         <div className="absolute inset-0 bg-[#2F3428]/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
           <span className="p-2.5 rounded-full bg-white text-[#2F3428] hover:bg-[#A1A696] font-semibold shadow-lg transition-colors flex items-center gap-1.5 text-xs">
-            <ExternalLink className="w-4 h-4" />
+            <Eye className="w-4 h-4" />
             <span>View Product</span>
           </span>
         </div>
@@ -74,11 +81,10 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
             </div>
           </div>
 
-          {/* Primary Urdu Name (Big & Readable) - Opens Single Product Page in New Tab */}
+          {/* Primary Urdu Name (Big & Readable) - Updates URL & Opens Single Product View in Same Tab */}
           <a
             href={productUrl}
-            target="_blank"
-            rel="noopener noreferrer"
+            onClick={handleOpenProduct}
             className="block font-bold text-[#2F3428] text-base sm:text-lg leading-snug font-serif group-hover:text-[#525A43] transition-colors cursor-pointer line-clamp-1"
           >
             {product.urduName || product.name}

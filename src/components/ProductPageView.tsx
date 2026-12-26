@@ -374,7 +374,7 @@ export const ProductPageView: React.FC<ProductPageViewProps> = ({
                 Related Remedies in {product.category}
               </h2>
               <p className="text-xs text-stone-500">
-                Click any product to open it in a new tab with its own link.
+                Click any product to view its details and direct URL.
               </p>
             </div>
             <button
