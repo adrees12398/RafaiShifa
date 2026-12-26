@@ -3,7 +3,7 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://rafaishifa.com/</loc>
-    <lastmod>2026-10-09</lastmod>
+    <lastmod>2026-12-26</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
     <image:image>
@@ -13,21 +13,139 @@
     </image:image>
   </url>
   <url>
-    <loc>https://rafaishifa.com/?tab=blog</loc>
-    <lastmod>2026-10-09</lastmod>
+    <loc>https://rafaishifa.com/blog</loc>
+    <lastmod>2026-12-26</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://rafaishifa.com/?tab=team</loc>
-    <lastmod>2026-10-09</lastmod>
+    <loc>https://rafaishifa.com/team</loc>
+    <lastmod>2026-12-26</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://rafaishifa.com/?tab=help</loc>
-    <lastmod>2026-10-09</lastmod>
+    <loc>https://rafaishifa.com/help</loc>
+    <lastmod>2026-12-26</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+  </url>
+
+  <!-- Categories -->
+  <url>
+    <loc>https://rafaishifa.com/category/tib-e-nabvi-special</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://rafaishifa.com/category/heart-digestion</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://rafaishifa.com/category/immunity-daily-wellness</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://rafaishifa.com/category/joint-care-oils</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://rafaishifa.com/category/herbal-teas-extracts</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <!-- Single Product Pages -->
+  <url>
+    <loc>https://rafaishifa.com/product/muraba-saib-apple-murabba</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://rafaishifa.com/product/muraba-amla-indian-gooseberry</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://rafaishifa.com/product/muraba-bahi-quince-safarjal-murabba</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://rafaishifa.com/product/muraba-harar-halela-chebula-murabba</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://rafaishifa.com/product/liverbost-syrup</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://rafaishifa.com/products/LiverBoost.jpeg</image:loc>
+      <image:title>Liverbost Syrup - Herbal Liver Corrective</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://rafaishifa.com/product/slimaura-botanical-tea</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://rafaishifa.com/products/SlimAura.jpeg</image:loc>
+      <image:title>SlimAura Botanical Tea - Herbal Weight Management</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://rafaishifa.com/product/tila-e-azam</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://rafaishifa.com/products/TILLA-E-AZAM.jpeg</image:loc>
+      <image:title>TILA E Azam - Classical Restorative Herbal Oil</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://rafaishifa.com/product/growmax-hair-tonic</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://rafaishifa.com/products/growmax.jpeg</image:loc>
+      <image:title>Growmax Hair Tonic - Herbal Hair Revitalizer</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://rafaishifa.com/product/majun-e-jawahari</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://rafaishifa.com/products/jawahri.jpeg</image:loc>
+      <image:title>Majun E Jawahari - Royal Restorative Unani Electuary</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://rafaishifa.com/product/rogan-e-zafran</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://rafaishifa.com/products/zafrani.jpeg</image:loc>
+      <image:title>Rogan E Zafran - Pure Saffron Infused Oil</image:title>
+    </image:image>
   </url>
 </urlset>

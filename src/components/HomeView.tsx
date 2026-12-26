@@ -300,6 +300,19 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   return (
     <div className="space-y-8 pb-16 pt-2">
+      {/* Primary Store SEO Heading & Description */}
+      {!isSearching && (
+        <section className="max-w-4xl mx-auto w-full px-2 sm:px-4 text-center space-y-2">
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold font-serif text-[#2F3428] tracking-tight">
+            RafaiShifa Dawakhana — Authentic Unani &amp; Tib-e-Nabvi Herbal Medicine Store
+          </h1>
+          <p className="text-xs sm:text-sm text-stone-600 max-w-3xl mx-auto leading-relaxed">
+            Shop 100% pure Unani remedies, cold-pressed Kalonji oil, classical Murabbas, therapeutic Majoons, and herbal tonics prepared under Chief Physician{' '}
+            <strong className="text-[#525A43]">Dr. Hakeem Hafiz Mohsin Ali</strong> (Lahore, Pakistan) with nationwide Cash on Delivery.
+          </p>
+        </section>
+      )}
+
       {/* Modern Search & Discovery Bar */}
       <section id="search-bar-section" className="max-w-4xl mx-auto w-full px-2 sm:px-4">
         <div className="relative group">

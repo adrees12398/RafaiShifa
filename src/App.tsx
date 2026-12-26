@@ -12,9 +12,10 @@ import {
   pushPath,
   findProductBySlugOrId,
   findCategoryBySlug,
-  getCategorySlug,
-  getProductUrl
+  getCategorySlug
 } from './lib/routes';
+import { applySeoMetadata } from './lib/seo';
+import { FAQS } from './data/initialData';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { LocationMap } from './components/LocationMap';
@@ -206,53 +207,16 @@ export default function App() {
     ? findProductBySlugOrId(products, activeProductSlug)
     : undefined;
 
-  // Dynamic SEO Page Title, Meta Description & Canonical URL on Navigation
+  // Dynamic SEO Title, Meta Description, OpenGraph, Twitter, Canonical & JSON-LD
   useEffect(() => {
-    let pageTitle = 'RafaiShifa - Authentic Unani & Tib-e-Nabvi Herbal Medicine Store | رافع شفاء دواخانہ';
-    let metaDesc = 'RafaiShifa (رافع شفاء) - Authentic Unani & Islamic Tib-e-Nabvi herbal medicine store in Lahore, Pakistan with Cash on Delivery nationwide.';
-    let canonicalPath = '/';
-
-    if (activeProductSlug) {
-      if (activeSingleProduct) {
-        pageTitle = `${activeSingleProduct.urduName || activeSingleProduct.name} - Rs. ${activeSingleProduct.price} | RafaiShifa`;
-        metaDesc = `${activeSingleProduct.name} (${activeSingleProduct.urduName || 'یونانی دوا'}). ${activeSingleProduct.description || ''}. Order online with Cash on Delivery across Pakistan.`;
-        canonicalPath = getProductUrl(activeSingleProduct);
-      } else {
-        pageTitle = 'Product Details | RafaiShifa';
-        canonicalPath = `/product/${activeProductSlug}`;
-      }
-    } else if (categoryScreen) {
-      pageTitle = `${categoryScreen} - Authentic Herbal Remedies | RafaiShifa`;
-      metaDesc = `Explore authentic Unani herbal remedies and classical preparations in ${categoryScreen} at RafaiShifa with Cash on Delivery across Pakistan.`;
-      const catInfo = categories.find((c) => c.name.toLowerCase() === categoryScreen.toLowerCase());
-      canonicalPath = `/category/${catInfo ? getCategorySlug(catInfo) : 'all'}`;
-    } else if (activeTab === 'blog') {
-      pageTitle = 'Tib Blog & Remedies - Prophetic Health & Unani Wisdom | RafaiShifa';
-      metaDesc = 'Read authentic Unani Tib articles, Kalonji benefits, Prophetic herbal guides, and holistic health tips by qualified Hakeems.';
-      canonicalPath = '/blog';
-    } else if (activeTab === 'help') {
-      pageTitle = 'Help & FAQs - Orders, Delivery & Consultations | RafaiShifa';
-      metaDesc = 'Find answers to common questions about Cash on Delivery, free shipping, Unani dosages, and Hakeem consultation at RafaiShifa.';
-      canonicalPath = '/help';
-    } else if (activeTab === 'team') {
-      pageTitle = 'About Our Chief Physician & Hakeems | Dr. Hakeem Hafiz Mohsin Ali | RafaiShifa';
-      metaDesc = 'Meet Chief Physician Dr. Hakeem Hafiz Mohsin Ali (Gold Medalist, 25+ years experience) and the expert herbal team at RafaiShifa.';
-      canonicalPath = '/team';
-    } else if (activeTab === 'admin') {
-      pageTitle = 'Admin Portal - RafaiShifa Management';
-      metaDesc = 'Secure admin portal for RafaiShifa store and order management.';
-      canonicalPath = '/admin';
-    }
-
-    document.title = pageTitle;
-    const descTag = document.querySelector('meta[name="description"]');
-    if (descTag) {
-      descTag.setAttribute('content', metaDesc);
-    }
-    const canonicalTag = document.querySelector('link[rel="canonical"]');
-    if (canonicalTag) {
-      canonicalTag.setAttribute('href', `https://rafaishifa.com${canonicalPath}`);
-    }
+    applySeoMetadata({
+      activeTab,
+      activeProductSlug,
+      activeProduct: activeSingleProduct,
+      categoryScreen,
+      categories,
+      faqs: FAQS
+    });
   }, [activeTab, categoryScreen, activeProductSlug, activeSingleProduct, categories]);
 
   const handleAdminLogout = () => {
