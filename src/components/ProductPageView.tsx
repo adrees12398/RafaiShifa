@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Product } from '../types';
+import { Product, ProductVariation } from '../types';
 import { getProductImageSrc } from '../lib/productImages';
 import { getFullProductUrl } from '../lib/routes';
 import { ProductCard } from './ProductCard';
@@ -27,7 +27,7 @@ interface ProductPageViewProps {
   allProducts: Product[];
   isLoading: boolean;
   cartProductIds: string[];
-  onAddToCart: (p: Product, qty?: number) => void;
+  onAddToCart: (p: Product, qty?: number, variation?: ProductVariation) => void;
   onOpenCart: () => void;
   onBackToHome: () => void;
   onSelectCategory: (categoryName: string) => void;
@@ -46,12 +46,16 @@ export const ProductPageView: React.FC<ProductPageViewProps> = ({
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [selectedVariationId, setSelectedVariationId] = useState<string>(
+    product?.variations?.[0]?.id || ''
+  );
 
   // Reset local state whenever product changes
   useEffect(() => {
     setQuantity(1);
     setAdded(false);
     setCopiedLink(false);
+    setSelectedVariationId(product?.variations?.[0]?.id || '');
   }, [product?.id]);
 
   if (isLoading && !product) {
@@ -93,24 +97,33 @@ export const ProductPageView: React.FC<ProductPageViewProps> = ({
     );
   }
 
+  const variations = product.variations && product.variations.length > 0 ? product.variations : [];
+  const activeVariation = variations.find((v) => v.id === selectedVariationId) || variations[0];
+  const displayPrice = activeVariation ? activeVariation.price : product.price;
+  const displayOriginalPrice = activeVariation
+    ? activeVariation.originalPrice
+    : product.originalPrice;
+  const displayUnit = activeVariation ? activeVariation.label : (product.unit || 'Pack');
+
   const imageSrc = getProductImageSrc(product.imageUrl);
   const productFullUrl = getFullProductUrl(product);
   const discountPercent =
-    product.originalPrice && product.originalPrice > product.price
-      ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
+    displayOriginalPrice && displayOriginalPrice > displayPrice
+      ? Math.round(((displayOriginalPrice - displayPrice) / displayOriginalPrice) * 100)
       : 0;
 
   const relatedProducts = allProducts
     .filter((p) => p.id !== product.id && p.category === product.category)
     .slice(0, 4);
 
+  const variationNote = activeVariation ? `\nSize / Pack: ${activeVariation.label}` : '';
   const whatsappText = encodeURIComponent(
-    `Assalam-o-Alaikum RafaiShifa! I want to order:\n*${product.name}* (${product.urduName || ''})\nQuantity: ${quantity}\nPrice: Rs. ${product.price * quantity}\nLink: ${productFullUrl}`
+    `Assalam-o-Alaikum RafaiShifa! I want to order:\n*${product.name}* (${product.urduName || ''})${variationNote}\nQuantity: ${quantity}\nPrice: Rs. ${displayPrice * quantity}\nLink: ${productFullUrl}`
   );
   const whatsappOrderUrl = `https://wa.me/923004652599?text=${whatsappText}`;
 
   const handleAdd = () => {
-    onAddToCart(product, quantity);
+    onAddToCart(product, quantity, activeVariation);
     setAdded(true);
     setTimeout(() => setAdded(false), 2500);
   };
@@ -235,20 +248,51 @@ export const ProductPageView: React.FC<ProductPageViewProps> = ({
               {/* Pricing */}
               <div className="flex flex-wrap items-baseline gap-3 pt-1">
                 <span className="text-2xl sm:text-3xl font-black text-[#525A43]">
-                  Rs. {product.price}
+                  Rs. {displayPrice}
                 </span>
-                {product.originalPrice && product.originalPrice > product.price && (
+                {displayOriginalPrice && displayOriginalPrice > displayPrice && (
                   <span className="text-sm sm:text-base text-stone-400 line-through">
-                    Rs. {product.originalPrice}
+                    Rs. {displayOriginalPrice}
                   </span>
                 )}
                 <span className="text-xs sm:text-sm text-stone-500 font-medium">
-                  / {product.unit || 'Pack'}
+                  / {displayUnit}
                 </span>
                 <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
                   {product.inStock ? 'In Stock (دستیاب ہے)' : 'Out of Stock'}
                 </span>
               </div>
+
+              {/* Price Variations Selector */}
+              {variations.length > 0 && (
+                <div className="space-y-2 pt-1">
+                  <div className="text-xs font-bold text-[#2F3428] uppercase tracking-wider">
+                    Select Pack / Size (پیکنگ منتخب کریں):
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {variations.map((v) => {
+                      const isSelected = v.id === activeVariation?.id;
+                      return (
+                        <button
+                          key={v.id}
+                          type="button"
+                          onClick={() => setSelectedVariationId(v.id)}
+                          className={`px-3.5 py-2 rounded-xl border text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
+                            isSelected
+                              ? 'bg-[#525A43] text-white border-[#525A43] shadow-md'
+                              : 'bg-[#F9F9F6] text-[#2F3428] border-stone-200 hover:border-[#525A43]'
+                          }`}
+                        >
+                          <span>{v.label}</span>
+                          <span className={isSelected ? 'text-[#A1A696]' : 'text-[#525A43]'}>
+                            Rs. {v.price}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               {/* Description */}
               <p className="text-xs sm:text-sm text-[#2F3428] leading-relaxed pt-1">
@@ -310,7 +354,7 @@ export const ProductPageView: React.FC<ProductPageViewProps> = ({
                   </button>
                 </div>
                 <span className="text-xs text-stone-500">
-                  Subtotal: <strong className="text-[#525A43]">Rs. {product.price * quantity}</strong>
+                  Subtotal: <strong className="text-[#525A43]">Rs. {displayPrice * quantity}</strong>
                 </span>
               </div>
 
@@ -331,7 +375,7 @@ export const ProductPageView: React.FC<ProductPageViewProps> = ({
                   ) : (
                     <>
                       <ShoppingBag className="w-5 h-5" />
-                      <span>Add to Cart — Rs. {product.price * quantity}</span>
+                      <span>Add to Cart — Rs. {displayPrice * quantity}</span>
                     </>
                   )}
                 </button>
@@ -390,7 +434,7 @@ export const ProductPageView: React.FC<ProductPageViewProps> = ({
               <ProductCard
                 key={rel.id}
                 product={rel}
-                onAddToCart={(p) => onAddToCart(p, 1)}
+                onAddToCart={(p, qty, variation) => onAddToCart(p, qty ?? 1, variation)}
                 isInCart={cartProductIds.includes(rel.id)}
               />
             ))}

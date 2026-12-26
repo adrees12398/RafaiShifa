@@ -23,8 +23,8 @@ interface CartModalProps {
   isOpen: boolean;
   onClose: () => void;
   cartItems: CartItem[];
-  onUpdateQuantity: (productId: string, qty: number) => void;
-  onRemoveItem: (productId: string) => void;
+  onUpdateQuantity: (productId: string, qty: number, variationId?: string) => void;
+  onRemoveItem: (productId: string, variationId?: string) => void;
   onClearCart: () => void;
 }
 
@@ -59,7 +59,10 @@ export const CartModal: React.FC<CartModalProps> = ({
 
   if (!isOpen) return null;
 
-  const subtotal = cartItems.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
+  const subtotal = cartItems.reduce(
+    (sum, item) => sum + (item.selectedVariation?.price ?? item.product.price) * item.quantity,
+    0
+  );
   const deliveryFee = subtotal > 2000 || cartItems.length === 0 ? 0 : 200;
   const totalPrice = subtotal + deliveryFee;
 
@@ -79,8 +82,10 @@ export const CartModal: React.FC<CartModalProps> = ({
         address: address.trim(),
         cartItems: cartItems.map((item) => ({
           productId: item.product.id,
-          productName: item.product.name,
-          price: item.product.price,
+          productName: item.selectedVariation
+            ? `${item.product.name} (${item.selectedVariation.label})`
+            : item.product.name,
+          price: item.selectedVariation?.price ?? item.product.price,
           quantity: item.quantity
         })),
         totalPrice: totalPrice,
@@ -173,9 +178,12 @@ export const CartModal: React.FC<CartModalProps> = ({
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {cartItems.map((item) => (
+                  {cartItems.map((item) => {
+                    const variationId = item.selectedVariation?.id || '';
+                    const unitPrice = item.selectedVariation?.price ?? item.product.price;
+                    return (
                     <div 
-                      key={item.product.id}
+                      key={`${item.product.id}-${variationId}`}
                       className="bg-white p-3 sm:p-3.5 rounded-xl sm:rounded-2xl border border-stone-200/80 shadow-sm flex items-center gap-2 sm:gap-3"
                     >
                       <img 
@@ -191,18 +199,23 @@ export const CartModal: React.FC<CartModalProps> = ({
                         <h4 className="font-bold text-[#2F3428] text-[11px] sm:text-xs truncate">
                           {item.product.name}
                         </h4>
+                        {item.selectedVariation && (
+                          <span className="inline-block mt-0.5 px-2 py-0.5 rounded-md bg-[#525A43]/10 text-[#525A43] text-[10px] font-bold">
+                            {item.selectedVariation.label}
+                          </span>
+                        )}
                         <p className="text-[10px] sm:text-[11px] text-[#525A43] font-medium font-serif mt-0.5 truncate">
                           {item.product.urduName}
                         </p>
                         <div className="text-xs font-extrabold text-[#525A43] mt-1">
-                          Rs. {item.product.price}
+                          Rs. {unitPrice}
                         </div>
                       </div>
 
                       {/* Quantity & Delete */}
                       <div className="flex flex-col items-end gap-2 shrink-0">
                         <button
-                          onClick={() => onRemoveItem(item.product.id)}
+                          onClick={() => onRemoveItem(item.product.id, variationId)}
                           className="text-stone-400 hover:text-red-500 p-1"
                           title="Remove item"
                         >
@@ -211,7 +224,7 @@ export const CartModal: React.FC<CartModalProps> = ({
 
                         <div className="flex items-center border border-stone-200 rounded-lg bg-stone-50">
                           <button
-                            onClick={() => onUpdateQuantity(item.product.id, item.quantity - 1)}
+                            onClick={() => onUpdateQuantity(item.product.id, item.quantity - 1, variationId)}
                             className="p-0.5 sm:p-1 text-stone-600 hover:bg-stone-200"
                           >
                             <Minus className="w-3 h-3" />
@@ -220,7 +233,7 @@ export const CartModal: React.FC<CartModalProps> = ({
                             {item.quantity}
                           </span>
                           <button
-                            onClick={() => onUpdateQuantity(item.product.id, item.quantity + 1)}
+                            onClick={() => onUpdateQuantity(item.product.id, item.quantity + 1, variationId)}
                             className="p-0.5 sm:p-1 text-stone-600 hover:bg-stone-200"
                           >
                             <Plus className="w-3 h-3" />
@@ -228,7 +241,7 @@ export const CartModal: React.FC<CartModalProps> = ({
                         </div>
                       </div>
                     </div>
-                  ))}
+                  );})}
 
                   {/* Free Shipping Progress */}
                   <div className="bg-white p-2.5 sm:p-3 rounded-xl border border-[#A1A696]/40 text-[11px] sm:text-xs text-[#2F3428] flex items-center gap-2">

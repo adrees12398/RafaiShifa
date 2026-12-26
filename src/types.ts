@@ -12,6 +12,13 @@ export interface CategoryFolderInfo {
   imageUrl: string;
 }
 
+export interface ProductVariation {
+  id: string;
+  label: string;
+  price: number;
+  originalPrice?: number;
+}
+
 export interface Product {
   id: string;
   slug?: string;
@@ -19,6 +26,7 @@ export interface Product {
   urduName?: string;
   price: number;
   originalPrice?: number;
+  variations?: ProductVariation[];
   category: string;
   description: string;
   fullDescription: string;
@@ -35,6 +43,7 @@ export interface Product {
 export interface CartItem {
   product: Product;
   quantity: number;
+  selectedVariation?: ProductVariation;
 }
 
 export interface OrderItem {

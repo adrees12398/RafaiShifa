@@ -1,12 +1,12 @@
-import React from 'react';
-import { Product } from '../types';
+import React, { useState, useEffect } from 'react';
+import { Product, ProductVariation } from '../types';
 import { Star, ShoppingBag, Eye, Check } from 'lucide-react';
 import { getProductImageSrc } from '../lib/productImages';
 import { getProductUrl, pushPath } from '../lib/routes';
 
 interface ProductCardProps {
   product: Product;
-  onAddToCart: (p: Product) => void;
+  onAddToCart: (p: Product, qty?: number, variation?: ProductVariation) => void;
   onQuickView?: (p: Product) => void;
   isInCart?: boolean;
 }
@@ -16,6 +16,25 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
   onAddToCart,
   isInCart = false
 }) => {
+  const variations = product.variations && product.variations.length > 0 ? product.variations : [];
+  const [selectedVariationId, setSelectedVariationId] = useState<string>(
+    variations[0]?.id || ''
+  );
+
+  useEffect(() => {
+    if (variations.length > 0 && !variations.some((v) => v.id === selectedVariationId)) {
+      setSelectedVariationId(variations[0].id);
+    } else if (variations.length === 0 && selectedVariationId) {
+      setSelectedVariationId('');
+    }
+  }, [variations, selectedVariationId]);
+
+  const activeVariation = variations.find((v) => v.id === selectedVariationId) || variations[0];
+  const displayPrice = activeVariation ? activeVariation.price : product.price;
+  const displayOriginalPrice = activeVariation
+    ? activeVariation.originalPrice
+    : product.originalPrice;
+
   const imageSrc = getProductImageSrc(product.imageUrl);
   const productUrl = getProductUrl(product);
 
@@ -99,6 +118,29 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
             {product.description}
           </p>
 
+          {/* Price Variations Selector (if configured in Admin) */}
+          {variations.length > 0 && (
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
+              {variations.map((v) => {
+                const isSelected = v.id === activeVariation?.id;
+                return (
+                  <button
+                    key={v.id}
+                    type="button"
+                    onClick={() => setSelectedVariationId(v.id)}
+                    className={`px-2 py-1 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
+                      isSelected
+                        ? 'bg-[#525A43] text-white border-[#525A43] shadow-2xs'
+                        : 'bg-[#F9F9F6] text-[#2F3428] border-stone-200 hover:border-[#A1A696]'
+                    }`}
+                  >
+                    {v.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           {/* Cash on Delivery Badge */}
           <div className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
             <span>🚚 پیسے گھر پہنچنے پر دیں (Cash on Delivery)</span>
@@ -110,21 +152,21 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
           <div>
             <div className="flex items-baseline gap-1">
               <span className="text-base sm:text-lg font-black text-[#525A43]">
-                Rs. {product.price}
+                Rs. {displayPrice}
               </span>
               <span className="text-[11px] font-bold text-stone-500 font-serif">
-                ({product.price} روپے)
+                ({displayPrice} روپے)
               </span>
             </div>
-            {product.originalPrice && product.originalPrice > product.price && (
+            {displayOriginalPrice && displayOriginalPrice > displayPrice && (
               <span className="text-[10px] text-stone-400 line-through block">
-                Rs. {product.originalPrice}
+                Rs. {displayOriginalPrice}
               </span>
             )}
           </div>
 
           <button
-            onClick={() => onAddToCart(product)}
+            onClick={() => onAddToCart(product, 1, activeVariation)}
             className={`px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-all transform active:scale-95 shadow-sm cursor-pointer ${
               isInCart 
                 ? 'bg-emerald-600 text-white' 
@@ -157,7 +199,9 @@ export const ProductCard = React.memo(ProductCardComponent, (prevProps, nextProp
     prevProps.product.id === nextProps.product.id &&
     prevProps.product.slug === nextProps.product.slug &&
     prevProps.product.name === nextProps.product.name &&
+    prevProps.product.urduName === nextProps.product.urduName &&
     prevProps.product.price === nextProps.product.price &&
+    prevProps.product.variations === nextProps.product.variations &&
     prevProps.product.imageUrl === nextProps.product.imageUrl &&
     prevProps.isInCart === nextProps.isInCart
   );

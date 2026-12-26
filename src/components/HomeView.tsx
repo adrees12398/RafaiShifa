@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { Product, NavTab, CategoryFolderInfo } from '../types';
+import { Product, NavTab, CategoryFolderInfo, ProductVariation } from '../types';
 import { INITIAL_CATEGORIES } from '../data/initialData';
 import { ProductCard } from './ProductCard';
 import { CategoryDetailView } from './CategoryDetailView';
@@ -104,7 +104,7 @@ export const PREDEFINED_CATEGORY_FOLDERS: Record<string, CategoryFolderInfo> = {
 interface HomeViewProps {
   products: Product[];
   categories?: CategoryFolderInfo[];
-  onAddToCart: (p: Product) => void;
+  onAddToCart: (p: Product, qty?: number, variation?: ProductVariation) => void;
   onQuickView?: (p: Product) => void;
   cartProductIds: string[];
   setActiveTab: (tab: NavTab) => void;

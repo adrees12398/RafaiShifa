@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { NavTab, Product, CartItem, CategoryFolderInfo } from './types';
+import { NavTab, Product, CartItem, CategoryFolderInfo, ProductVariation } from './types';
 import { getStoredProducts, subscribeProducts, getStoredCategories, subscribeCategories } from './lib/firebase';
 import {
   parseRoute,
@@ -232,34 +232,49 @@ export default function App() {
   };
 
   // Cart Operations
-  const handleAddToCart = (product: Product, quantity = 1) => {
+  const handleAddToCart = (product: Product, quantity = 1, variation?: ProductVariation) => {
+    const activeVariation =
+      variation || (product.variations && product.variations.length > 0 ? product.variations[0] : undefined);
+
     setCartItems((prev) => {
-      const existing = prev.find((item) => item.product.id === product.id);
+      const existing = prev.find(
+        (item) =>
+          item.product.id === product.id &&
+          (item.selectedVariation?.id || '') === (activeVariation?.id || '')
+      );
       if (existing) {
         return prev.map((item) =>
-          item.product.id === product.id
+          item.product.id === product.id &&
+          (item.selectedVariation?.id || '') === (activeVariation?.id || '')
             ? { ...item, quantity: item.quantity + quantity }
             : item
         );
       }
-      return [...prev, { product, quantity }];
+      return [...prev, { product, quantity, selectedVariation: activeVariation }];
     });
   };
 
-  const handleUpdateQuantity = (productId: string, qty: number) => {
+  const handleUpdateQuantity = (productId: string, qty: number, variationId = '') => {
     if (qty <= 0) {
-      handleRemoveFromCart(productId);
+      handleRemoveFromCart(productId, variationId);
       return;
     }
     setCartItems((prev) =>
       prev.map((item) =>
-        item.product.id === productId ? { ...item, quantity: qty } : item
+        item.product.id === productId && (item.selectedVariation?.id || '') === variationId
+          ? { ...item, quantity: qty }
+          : item
       )
     );
   };
 
-  const handleRemoveFromCart = (productId: string) => {
-    setCartItems((prev) => prev.filter((item) => item.product.id !== productId));
+  const handleRemoveFromCart = (productId: string, variationId = '') => {
+    setCartItems((prev) =>
+      prev.filter(
+        (item) =>
+          !(item.product.id === productId && (item.selectedVariation?.id || '') === variationId)
+      )
+    );
   };
 
   const handleClearCart = () => {

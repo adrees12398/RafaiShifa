@@ -116,6 +116,14 @@ export function applySeoMetadata({
       ogType = 'product';
       ogImage = toAbsoluteImageUrl(activeProduct.imageUrl);
 
+      const hasVariations = activeProduct.variations && activeProduct.variations.length > 0;
+      const minPrice = hasVariations
+        ? Math.min(...activeProduct.variations!.map((v) => v.price))
+        : activeProduct.price;
+      const maxPrice = hasVariations
+        ? Math.max(...activeProduct.variations!.map((v) => v.price))
+        : activeProduct.price;
+
       jsonLd = {
         '@context': 'https://schema.org',
         '@type': 'Product',
@@ -129,16 +137,25 @@ export function applySeoMetadata({
           '@type': 'Brand',
           name: 'RafaiShifa'
         },
-        offers: {
-          '@type': 'Offer',
-          url: `${SITE_URL}${canonicalPath}`,
-          priceCurrency: 'PKR',
-          price: activeProduct.price,
-          availability: activeProduct.inStock
-            ? 'https://schema.org/InStock'
-            : 'https://schema.org/OutOfStock',
-          itemCondition: 'https://schema.org/NewCondition'
-        },
+        offers: hasVariations && minPrice !== maxPrice
+          ? {
+              '@type': 'AggregateOffer',
+              url: `${SITE_URL}${canonicalPath}`,
+              priceCurrency: 'PKR',
+              lowPrice: minPrice,
+              highPrice: maxPrice,
+              offerCount: activeProduct.variations!.length
+            }
+          : {
+              '@type': 'Offer',
+              url: `${SITE_URL}${canonicalPath}`,
+              priceCurrency: 'PKR',
+              price: minPrice,
+              availability: activeProduct.inStock
+                ? 'https://schema.org/InStock'
+                : 'https://schema.org/OutOfStock',
+              itemCondition: 'https://schema.org/NewCondition'
+            },
         aggregateRating: {
           '@type': 'AggregateRating',
           ratingValue: activeProduct.rating,

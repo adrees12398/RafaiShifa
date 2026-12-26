@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Order, Product, ContactMessage, CategoryFolderInfo } from '../types';
+import { Order, Product, ContactMessage, CategoryFolderInfo, ProductVariation } from '../types';
 import { 
   subscribeOrders, 
   updateOrderStatusInDb, 
@@ -109,6 +109,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const [newProdName, setNewProdName] = useState('');
   const [newProdUrdu, setNewProdUrdu] = useState('');
   const [newProdPrice, setNewProdPrice] = useState<number>(500);
+  const [newProdUnit, setNewProdUnit] = useState<string>('Pack');
+  const [newProdVariations, setNewProdVariations] = useState<ProductVariation[]>([]);
   const [newProdCategory, setNewProdCategory] = useState('');
   const [newProdCategoryUrdu, setNewProdCategoryUrdu] = useState('');
   const [isCustomCategoryMode, setIsCustomCategoryMode] = useState(false);
@@ -272,6 +274,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
     setNewProdName(p.name);
     setNewProdUrdu(p.urduName || '');
     setNewProdPrice(p.price);
+    setNewProdUnit(p.unit || 'Pack');
+    setNewProdVariations(p.variations ? p.variations.map((v) => ({ ...v })) : []);
     setNewProdCategory(p.category);
     setNewProdCategoryUrdu('');
     setIsCustomCategoryMode(!categoriesList.some((c) => c.name.toLowerCase() === (p.category || '').toLowerCase()));
@@ -287,6 +291,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
     setNewProdName('');
     setNewProdUrdu('');
     setNewProdPrice(500);
+    setNewProdUnit('Pack');
+    setNewProdVariations([]);
     setNewProdDesc('');
     setNewProdDosage('1 teaspoon twice daily');
     setNewProdImageUrl('');
@@ -300,6 +306,8 @@ export const AdminView: React.FC<AdminViewProps> = ({
     setNewProdName('');
     setNewProdUrdu('');
     setNewProdPrice(500);
+    setNewProdUnit('Pack');
+    setNewProdVariations([]);
     setNewProdCategory(categoriesList[0]?.name || 'Tib-e-Nabvi Special');
     setNewProdCategoryUrdu('');
     setIsCustomCategoryMode(false);
@@ -307,6 +315,41 @@ export const AdminView: React.FC<AdminViewProps> = ({
     setNewProdDosage('1 teaspoon twice daily');
     setNewProdImageUrl('');
     setShowAddProductModal(true);
+  };
+
+  const handleAddVariationRow = () => {
+    setNewProdVariations((prev) => [
+      ...prev,
+      {
+        id: `var-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        label: '',
+        price: Number(newProdPrice) || 500
+      }
+    ]);
+  };
+
+  const handleUpdateVariationRow = (
+    varId: string,
+    field: 'label' | 'price' | 'originalPrice',
+    value: string
+  ) => {
+    setNewProdVariations((prev) =>
+      prev.map((v) => {
+        if (v.id !== varId) return v;
+        if (field === 'label') return { ...v, label: value };
+        if (field === 'price') return { ...v, price: Number(value) || 0 };
+        const parsed = Number(value);
+        if (!value || isNaN(parsed) || parsed <= 0) {
+          const { originalPrice: _removed, ...rest } = v;
+          return rest;
+        }
+        return { ...v, originalPrice: parsed };
+      })
+    );
+  };
+
+  const handleRemoveVariationRow = (varId: string) => {
+    setNewProdVariations((prev) => prev.filter((v) => v.id !== varId));
   };
 
   const handleSubmitProduct = (e: React.FormEvent) => {
@@ -334,18 +377,38 @@ export const AdminView: React.FC<AdminViewProps> = ({
       updateCategories(updatedCats);
     }
 
+    // Build Firestore-safe variations (never emit undefined fields)
+    const cleanedVariations: ProductVariation[] = newProdVariations
+      .filter((v) => v.label.trim().length > 0 && Number(v.price) > 0)
+      .map((v) => {
+        const cleanVar: ProductVariation = {
+          id: v.id,
+          label: v.label.trim(),
+          price: Number(v.price)
+        };
+        if (v.originalPrice && Number(v.originalPrice) > Number(v.price)) {
+          cleanVar.originalPrice = Number(v.originalPrice);
+        }
+        return cleanVar;
+      });
+
     // EDIT: update existing product and save
     if (editingProduct) {
-      const newPrice = Number(newProdPrice) || editingProduct.price;
+      const basePrice =
+        cleanedVariations.length > 0
+          ? Math.min(...cleanedVariations.map((v) => v.price))
+          : Number(newProdPrice) || editingProduct.price;
       const updated = products.map((p) =>
         p.id === editingProduct.id
           ? {
               ...p,
               name: newProdName.trim(),
               urduName: newProdUrdu.trim() || p.urduName,
-              price: newPrice,
+              price: basePrice,
               originalPrice:
-                p.originalPrice && p.originalPrice > newPrice ? p.originalPrice : newPrice + 200,
+                p.originalPrice && p.originalPrice > basePrice ? p.originalPrice : basePrice + 200,
+              variations: cleanedVariations,
+              unit: newProdUnit.trim() || cleanedVariations[0]?.label || p.unit || 'Pack',
               category: finalCategory,
               description: newProdDesc.trim() || p.description,
               dosage: newProdDosage.trim() || p.dosage,
@@ -364,13 +427,18 @@ export const AdminView: React.FC<AdminViewProps> = ({
 
     // ADD: create new product
     const newId = 'prod-' + Date.now();
+    const basePrice =
+      cleanedVariations.length > 0
+        ? Math.min(...cleanedVariations.map((v) => v.price))
+        : Number(newProdPrice);
     const newProd: Product = {
       id: newId,
       slug: slugify(newProdName.trim()) || newId,
       name: newProdName.trim(),
       urduName: newProdUrdu.trim() || 'یونانی دوا',
-      price: Number(newProdPrice),
-      originalPrice: Number(newProdPrice) + 200,
+      price: basePrice,
+      originalPrice: basePrice + 200,
+      variations: cleanedVariations,
       category: finalCategory,
       description: newProdDesc.trim() || 'Pure organic herbal extract for wellness.',
       fullDescription: newProdDesc.trim() || 'Prepared according to authentic Unani Tib standards.',
@@ -381,7 +449,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       reviewsCount: 1,
       isFeatured: true,
       inStock: true,
-      unit: 'Pack'
+      unit: newProdUnit.trim() || cleanedVariations[0]?.label || 'Pack'
     };
 
     const updated = [newProd, ...products];
@@ -1142,9 +1210,31 @@ export const AdminView: React.FC<AdminViewProps> = ({
                     <div className="flex-1 min-w-0 pr-12">
                       <h4 className="font-bold text-[#2F3428] text-xs truncate">{p.name}</h4>
                       <p className="text-[11px] text-[#525A43] font-serif truncate">{p.urduName}</p>
-                      <div className="text-xs font-black text-[#525A43] mt-1">Rs. {p.price}</div>
+                      <div className="text-xs font-black text-[#525A43] mt-1">
+                        {p.variations && p.variations.length > 0 ? (
+                          <span>
+                            Rs. {Math.min(...p.variations.map((v) => v.price))} – Rs.{' '}
+                            {Math.max(...p.variations.map((v) => v.price))}
+                          </span>
+                        ) : (
+                          <span>Rs. {p.price}</span>
+                        )}
+                      </div>
                     </div>
                   </div>
+
+                  {p.variations && p.variations.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {p.variations.map((v) => (
+                        <span
+                          key={v.id}
+                          className="px-2 py-0.5 rounded-md bg-white border border-stone-200 text-[10px] font-semibold text-[#2F3428]"
+                        >
+                          {v.label}: <strong className="text-[#525A43]">Rs. {v.price}</strong>
+                        </span>
+                      ))}
+                    </div>
+                  )}
 
                   {/* Single Product URL Bar */}
                   <div className="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-xl border border-stone-200/80 text-[10px]">
@@ -1542,7 +1632,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       {showAddProductModal && (
         <div className="fixed inset-0 h-dvh z-50 bg-[#2F3428]/70 backdrop-blur-sm overflow-y-auto">
           <div className="flex min-h-full items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 border border-stone-200 shadow-2xl relative">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 border border-stone-200 shadow-2xl relative">
             <button
               onClick={closeProductModal}
               className="absolute top-4 right-4 p-2 rounded-full hover:bg-stone-100"
@@ -1578,15 +1668,125 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 />
               </div>
 
-              <div>
-                <label className="block font-bold text-[#2F3428] mb-1 text-xs">Price (Rs.) *</label>
-                <input
-                  type="number"
-                  required
-                  value={newProdPrice}
-                  onChange={(e) => setNewProdPrice(Number(e.target.value))}
-                  className="w-full p-2.5 border border-stone-300 rounded-xl text-xs bg-white text-[#2F3428] font-semibold focus:ring-2 focus:ring-[#A1A696] focus:outline-none"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-[#2F3428] mb-1 text-xs">
+                    {newProdVariations.length > 0 ? 'Base / Starting Price (Rs.)' : 'Price (Rs.) *'}
+                  </label>
+                  <input
+                    type="number"
+                    required={newProdVariations.length === 0}
+                    value={newProdPrice}
+                    onChange={(e) => setNewProdPrice(Number(e.target.value))}
+                    className="w-full p-2.5 border border-stone-300 rounded-xl text-xs bg-white text-[#2F3428] font-semibold focus:ring-2 focus:ring-[#A1A696] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-[#2F3428] mb-1 text-xs">
+                    Default Pack / Unit
+                  </label>
+                  <input
+                    type="text"
+                    value={newProdUnit}
+                    onChange={(e) => setNewProdUnit(e.target.value)}
+                    placeholder="e.g. 250g Jar, 30ml Bottle"
+                    className="w-full p-2.5 border border-stone-300 rounded-xl text-xs bg-white text-[#2F3428] focus:ring-2 focus:ring-[#A1A696] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* PRICE VARIATIONS (Sizes / Packs) */}
+              <div className="space-y-2.5 border-t border-stone-200/80 pt-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <label className="block font-bold text-[#2F3428] text-xs">
+                      Price Variations (سائز اور قیمت کی اقسام)
+                    </label>
+                    <p className="text-[10px] text-stone-500">
+                      Optional: Add pack sizes like 100g, 250g, 500g or 30ml, 60ml with separate prices.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleAddVariationRow}
+                    className="px-2.5 py-1.5 rounded-lg bg-[#525A43] hover:bg-[#3F4633] text-white font-bold text-[11px] flex items-center gap-1 shrink-0 transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Variation</span>
+                  </button>
+                </div>
+
+                {newProdVariations.length > 0 && (
+                  <div className="space-y-2 bg-[#FAF9F5] p-3 rounded-xl border border-stone-200">
+                    {newProdVariations.map((variation, idx) => (
+                      <div
+                        key={variation.id}
+                        className="grid grid-cols-12 gap-2 items-end bg-white p-2 rounded-lg border border-stone-200/80"
+                      >
+                        <div className="col-span-5">
+                          <label className="block text-[10px] font-bold text-stone-500 mb-0.5">
+                            Size / Label #{idx + 1} *
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={variation.label}
+                            onChange={(e) =>
+                              handleUpdateVariationRow(variation.id, 'label', e.target.value)
+                            }
+                            placeholder="e.g. 250g"
+                            className="w-full p-1.5 border border-stone-300 rounded-lg text-xs text-[#2F3428]"
+                          />
+                        </div>
+                        <div className="col-span-3">
+                          <label className="block text-[10px] font-bold text-stone-500 mb-0.5">
+                            Price (Rs.) *
+                          </label>
+                          <input
+                            type="number"
+                            required
+                            min={1}
+                            value={variation.price || ''}
+                            onChange={(e) =>
+                              handleUpdateVariationRow(variation.id, 'price', e.target.value)
+                            }
+                            placeholder="500"
+                            className="w-full p-1.5 border border-stone-300 rounded-lg text-xs font-bold text-[#525A43]"
+                          />
+                        </div>
+                        <div className="col-span-3">
+                          <label className="block text-[10px] font-bold text-stone-500 mb-0.5">
+                            Old Price
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            value={variation.originalPrice || ''}
+                            onChange={(e) =>
+                              handleUpdateVariationRow(
+                                variation.id,
+                                'originalPrice',
+                                e.target.value
+                              )
+                            }
+                            placeholder="Optional"
+                            className="w-full p-1.5 border border-stone-300 rounded-lg text-xs text-stone-600"
+                          />
+                        </div>
+                        <div className="col-span-1 flex justify-end pb-0.5">
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveVariationRow(variation.id)}
+                            className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 transition-colors cursor-pointer"
+                            title="Remove variation"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* CATEGORY SELECTION: Professional Dropdown & List */}

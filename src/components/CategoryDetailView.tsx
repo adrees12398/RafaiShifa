@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Product } from '../types';
+import { Product, ProductVariation } from '../types';
 import { ProductCard } from './ProductCard';
 import { 
   ArrowLeft, 
@@ -268,7 +268,7 @@ interface CategoryDetailViewProps {
   categoryInfo: CategoryFolderInfo;
   allCategories: CategoryFolderInfo[];
   products: Product[];
-  onAddToCart: (p: Product) => void;
+  onAddToCart: (p: Product, qty?: number, variation?: ProductVariation) => void;
   onQuickView?: (p: Product) => void;
   cartProductIds: string[];
   onBack: () => void;
