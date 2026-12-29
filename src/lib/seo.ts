@@ -66,6 +66,20 @@ function truncateSeoDescription(text: string, maxLen = 160): string {
   return normalized.slice(0, maxLen - 1).replace(/\s+\S*$/, '') + '…';
 }
 
+export function buildProductSeoDescription(product: Product): string {
+  if (product.seoDescription && product.seoDescription.trim()) {
+    return product.seoDescription.trim();
+  }
+  const descBase = cleanSentence(product.description || product.fullDescription || '');
+  const urduPart = product.urduName ? ` (${product.urduName})` : '';
+  const hasVars = product.variations && product.variations.length > 0;
+  const startPrice = hasVars
+    ? Math.min(...product.variations!.map((v) => v.price))
+    : product.price;
+  const unitPart = product.unit ? ` (${product.unit})` : '';
+  return `${product.name}${urduPart} — ${descBase}. Price Rs. ${startPrice}${unitPart}. 100% pure Unani & Tib-e-Nabvi herbal remedy from RafaiShifa Dawakhana, Lahore with Cash on Delivery across Pakistan.`;
+}
+
 export interface SeoInput {
   activeTab: NavTab;
   activeProductSlug: string | null;
@@ -95,13 +109,12 @@ export function applySeoMetadata({
 
   if (activeProductSlug) {
     if (activeProduct) {
-      const descBase = cleanSentence(activeProduct.description || activeProduct.fullDescription || '');
       const urduPart = activeProduct.urduName ? ` (${activeProduct.urduName})` : '';
+      const fullSeoDesc = buildProductSeoDescription(activeProduct);
       title = `${activeProduct.name}${urduPart} - Rs. ${activeProduct.price} | RafaiShifa`;
-      description = truncateSeoDescription(
-        `${activeProduct.name}${urduPart} — ${descBase}. Price Rs. ${activeProduct.price}${activeProduct.unit ? ` (${activeProduct.unit})` : ''}. Order pure Unani remedy with Cash on Delivery across Pakistan.`
-      );
+      description = truncateSeoDescription(fullSeoDesc);
       keywords = [
+        activeProduct.seoKeywords,
         activeProduct.name,
         activeProduct.urduName,
         activeProduct.category,

@@ -115,6 +115,9 @@ export const AdminView: React.FC<AdminViewProps> = ({
   const [newProdCategoryUrdu, setNewProdCategoryUrdu] = useState('');
   const [isCustomCategoryMode, setIsCustomCategoryMode] = useState(false);
   const [newProdDesc, setNewProdDesc] = useState('');
+  const [newProdFullDesc, setNewProdFullDesc] = useState('');
+  const [newProdSeoDesc, setNewProdSeoDesc] = useState('');
+  const [newProdSeoKeywords, setNewProdSeoKeywords] = useState('');
   const [newProdDosage, setNewProdDosage] = useState('1 teaspoon twice daily');
   const [newProdImageUrl, setNewProdImageUrl] = useState('');
 
@@ -280,6 +283,9 @@ export const AdminView: React.FC<AdminViewProps> = ({
     setNewProdCategoryUrdu('');
     setIsCustomCategoryMode(!categoriesList.some((c) => c.name.toLowerCase() === (p.category || '').toLowerCase()));
     setNewProdDesc(p.description);
+    setNewProdFullDesc(p.fullDescription || p.description || '');
+    setNewProdSeoDesc(p.seoDescription || '');
+    setNewProdSeoKeywords(p.seoKeywords || '');
     setNewProdDosage(p.dosage);
     setNewProdImageUrl(p.imageUrl);
     setShowAddProductModal(true);
@@ -294,6 +300,9 @@ export const AdminView: React.FC<AdminViewProps> = ({
     setNewProdUnit('Pack');
     setNewProdVariations([]);
     setNewProdDesc('');
+    setNewProdFullDesc('');
+    setNewProdSeoDesc('');
+    setNewProdSeoKeywords('');
     setNewProdDosage('1 teaspoon twice daily');
     setNewProdImageUrl('');
     setNewProdCategory('');
@@ -312,6 +321,9 @@ export const AdminView: React.FC<AdminViewProps> = ({
     setNewProdCategoryUrdu('');
     setIsCustomCategoryMode(false);
     setNewProdDesc('');
+    setNewProdFullDesc('');
+    setNewProdSeoDesc('');
+    setNewProdSeoKeywords('');
     setNewProdDosage('1 teaspoon twice daily');
     setNewProdImageUrl('');
     setShowAddProductModal(true);
@@ -411,6 +423,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
               unit: newProdUnit.trim() || cleanedVariations[0]?.label || p.unit || 'Pack',
               category: finalCategory,
               description: newProdDesc.trim() || p.description,
+              fullDescription:
+                newProdFullDesc.trim() || newProdDesc.trim() || p.fullDescription || p.description,
+              seoDescription: newProdSeoDesc.trim(),
+              seoKeywords: newProdSeoKeywords.trim(),
               dosage: newProdDosage.trim() || p.dosage,
               imageUrl: newProdImageUrl.trim() || p.imageUrl
             }
@@ -441,7 +457,10 @@ export const AdminView: React.FC<AdminViewProps> = ({
       variations: cleanedVariations,
       category: finalCategory,
       description: newProdDesc.trim() || 'Pure organic herbal extract for wellness.',
-      fullDescription: newProdDesc.trim() || 'Prepared according to authentic Unani Tib standards.',
+      fullDescription:
+        newProdFullDesc.trim() || newProdDesc.trim() || 'Prepared according to authentic Unani Tib standards.',
+      seoDescription: newProdSeoDesc.trim(),
+      seoKeywords: newProdSeoKeywords.trim(),
       dosage: newProdDosage.trim() || 'As directed by Hakeem.',
       ingredients: ['100% Organic Botanical Extracts'],
       imageUrl: newProdImageUrl.trim() || '/products/LiverBoost.jpeg',
@@ -1989,8 +2008,54 @@ export const AdminView: React.FC<AdminViewProps> = ({
                   rows={2}
                   value={newProdDesc}
                   onChange={(e) => setNewProdDesc(e.target.value)}
-                  placeholder="Brief product description..."
+                  placeholder="Brief product description for cards..."
                   className="w-full p-2 border border-stone-300 rounded-lg text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-[#2F3428] mb-1">
+                  Full Description (مکمل تفصیل)
+                </label>
+                <textarea
+                  rows={3}
+                  value={newProdFullDesc}
+                  onChange={(e) => setNewProdFullDesc(e.target.value)}
+                  placeholder="Detailed benefits and herbal formulation details shown on product page..."
+                  className="w-full p-2 border border-stone-300 rounded-lg text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-[#2F3428] mb-1">
+                  Dosage (مقدارِ خوراک)
+                </label>
+                <input
+                  type="text"
+                  value={newProdDosage}
+                  onChange={(e) => setNewProdDosage(e.target.value)}
+                  placeholder="e.g. 1 teaspoon twice daily with warm milk"
+                  className="w-full p-2 border border-stone-300 rounded-lg text-xs"
+                />
+              </div>
+
+              <div className="p-3 rounded-xl bg-[#F9F9F6] border border-[#A1A696]/40 space-y-2">
+                <label className="block font-bold text-[#525A43] text-xs">
+                  SEO Description (Google / Product Page Overview)
+                </label>
+                <textarea
+                  rows={2}
+                  value={newProdSeoDesc}
+                  onChange={(e) => setNewProdSeoDesc(e.target.value)}
+                  placeholder="Optional custom SEO description (max ~160 chars recommended for Google search)..."
+                  className="w-full p-2 bg-white border border-stone-300 rounded-lg text-xs"
+                />
+                <input
+                  type="text"
+                  value={newProdSeoKeywords}
+                  onChange={(e) => setNewProdSeoKeywords(e.target.value)}
+                  placeholder="SEO Keywords (comma separated, e.g. liver tonic, fatty liver, unani syrup)"
+                  className="w-full p-2 bg-white border border-stone-300 rounded-lg text-xs"
                 />
               </div>
 

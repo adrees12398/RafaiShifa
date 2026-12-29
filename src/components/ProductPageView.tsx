@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Product, ProductVariation } from '../types';
 import { getProductImageSrc } from '../lib/productImages';
 import { getFullProductUrl } from '../lib/routes';
+import { buildProductSeoDescription } from '../lib/seo';
 import { ProductCard } from './ProductCard';
 import {
   ArrowLeft,
@@ -295,9 +296,19 @@ export const ProductPageView: React.FC<ProductPageViewProps> = ({
               )}
 
               {/* Description */}
-              <p className="text-xs sm:text-sm text-[#2F3428] leading-relaxed pt-1">
-                {product.fullDescription || product.description}
-              </p>
+              <div className="space-y-2 pt-1">
+                {product.description && (
+                  <p className="text-xs sm:text-sm text-[#2F3428] font-medium leading-relaxed">
+                    {product.description}
+                  </p>
+                )}
+                {product.fullDescription &&
+                  product.fullDescription.trim() !== product.description?.trim() && (
+                    <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                      {product.fullDescription}
+                    </p>
+                  )}
+              </div>
 
               {/* Recommended Dosage */}
               <div className="p-4 bg-[#F9F9F6] rounded-2xl border border-[#A1A696]/30 space-y-1">
@@ -406,6 +417,35 @@ export const ProductPageView: React.FC<ProductPageViewProps> = ({
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* SEO Product Overview & Herbal Description */}
+      <section className="bg-white rounded-3xl border border-[#A1A696]/40 shadow-sm p-6 sm:p-8 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3">
+          <h2 className="text-base sm:text-lg font-extrabold font-serif text-[#2F3428] flex items-center gap-2">
+            <Leaf className="w-4 h-4 text-[#525A43]" />
+            <span>About {product.name} — Herbal &amp; Unani Overview</span>
+          </h2>
+          {product.urduName && (
+            <span className="text-xs font-serif font-bold text-[#525A43]">
+              {product.urduName}
+            </span>
+          )}
+        </div>
+        <p className="text-xs sm:text-sm text-stone-700 leading-relaxed">
+          {buildProductSeoDescription(product)}
+        </p>
+        <div className="flex flex-wrap gap-2 pt-1 text-[11px] text-stone-600">
+          <span className="px-2.5 py-1 rounded-lg bg-[#F9F9F6] border border-stone-200">
+            <strong>Category:</strong> {product.category}
+          </span>
+          <span className="px-2.5 py-1 rounded-lg bg-[#F9F9F6] border border-stone-200">
+            <strong>Prepared Under:</strong> Dr. Hakeem Hafiz Mohsin Ali (Lahore)
+          </span>
+          <span className="px-2.5 py-1 rounded-lg bg-[#F9F9F6] border border-stone-200">
+            <strong>Delivery:</strong> Cash on Delivery Nationwide (Pakistan)
+          </span>
         </div>
       </section>
 

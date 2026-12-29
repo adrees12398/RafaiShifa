@@ -30,6 +30,8 @@ export interface Product {
   category: string;
   description: string;
   fullDescription: string;
+  seoDescription?: string;
+  seoKeywords?: string;
   dosage: string;
   ingredients: string[];
   imageUrl: string;
